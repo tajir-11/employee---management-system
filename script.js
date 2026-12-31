@@ -17,7 +17,7 @@ if (employeeForm) {
   employeeForm.addEventListener('submit', function(e) {
     e.preventDefault();
 
-    const name = document.getElementById('empName').value.trim();
+    const name = document.getElementById('empDepartment').value.trim();
     const email = document.getElementById('empEmail').value.trim();
     const department = document.getElementById('empDept').value.trim();
     const position = document.getElementById('empPosition').value.trim();

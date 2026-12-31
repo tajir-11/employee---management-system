@@ -1,150 +1,159 @@
-const form = document.getElementById("employeeForm");
-const tableBody = document.getElementById("employeeTableBody");
+// ==========================================
+// 1. Qindaa'ina Iddoo Hojii (Office GPS)
+// ==========================================
+const OFFICE_LAT = 9.3500; // Koordinaatii waajjira keetii (Latitude)
+const OFFICE_LON = 42.8000; // Koordinaatii waajjira keetii (Longitude)
+const MAX_DISTANCE_METERS = 50; // Meetira 50 keessa qofa
 
-// Iddoo hojii (Latitude fi Longitude) fi fageenya hayyamamu (meetiraan)
-const OFFICE_LAT = 9.3610892;   // Lakkoofsa GPS waajjira keetii (fkn: Jigjiga)
-const OFFICE_LNG = 42.8286997;  // Lakkoofsa GPS waajjira keetii
-const ALLOWED_DISTANCE = 50; // Meetira 50 keessa yoo jiraate qofa
+let employees = JSON.parse(localStorage.getItem('employees')) || [];
 
-let employees = JSON.parse(localStorage.getItem("employees")) || [];
+const employeeForm = document.getElementById('employeeForm');
+const employeeList = document.getElementById('employeeList');
 
-// Yeroo ammaa fiduuf
-function getCurrentTime() {
-  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+// ==========================================
+// 2. Formii Hojjetaa Haaraa Galmeessuu
+// ==========================================
+if (employeeForm) {
+  employeeForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const name = document.getElementById('empName').value.trim();
+    const email = document.getElementById('empEmail').value.trim();
+    const department = document.getElementById('empDept').value.trim();
+    const position = document.getElementById('empPosition').value.trim();
+
+    if (!name||!email||!department || !position) {
+      alert("Maaloo odeeffannoo hunda guuti!");
+      return;
+    }
+
+    employees.push({
+      name,
+      email,
+      department,
+      position,
+      checkIn: null,
+      checkOut: null
+    });
+
+    saveEmployees();
+    renderEmployees();
+    employeeForm.reset();
+  });
 }
 
-// Fageenya iddoo hojii fi hojjetichaa gidduu shallaguuf (Haversine Formula)
-function getDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371000; // Meetiraan
-  const dLat = (lat2 - lat1) * (Math.PI / 180);
-  const dLon = (lon2 - lon1) * (Math.PI / 180);
+// ==========================================
+// 3. Hojjettoota Save Gochuu fi Agarsiisuu
+// ==========================================
+function saveEmployees() {
+  localStorage.setItem('employees', JSON.stringify(employees));
+}
+
+function renderEmployees() {
+  if (!employeeList) return;
+  employeeList.innerHTML = '';
+
+  if (employees.length === 0) {
+    employeeList.innerHTML = `<tr><td colspan="8" class="empty-msg">No employees added yet.</td></tr>`;
+    return;
+  }
+
+  employees.forEach((emp, index) => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${index + 1}</td>
+      <td>${emp.name}</td>
+      <td>${emp.email}</td>
+      <td>${emp.department}</td>
+      <td>${emp.position}</td>
+      <td>${emp.checkIn ? emp.checkIn : '-'}</td>
+      <td>${emp.checkOut ? emp.checkOut : '-'}</td>
+      <td>
+        <button class="btn-checkin" onclick="checkIn(${index})">Check In</button>
+        <button class="btn-checkout" onclick="checkOut(${index})">Check Out</button>
+        <button class="btn-delete" onclick="deleteEmployee(${index})">Delete</button>
+      </td>
+    `;
+    employeeList.appendChild(row);
+  });
+}
+// ==========================================
+// 4. Fageenya GPS Safaruu (Haversine Formula)
+// ==========================================
+function calculateDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371e3;
+  const φ1 = (lat1 * Math.PI) / 180;
+  const φ2 = (lat2 * Math.PI) / 180;
+  const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+  const Δλ = ((lon2 - lon1) * Math.PI) / 180;
+
   const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * (Math.PI / 180)) *
-      Math.cos(lat2 * (Math.PI / 180)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
   return R * c;
 }
 
-// GPS mirkaneessuun Attendance galmeessuuf
-function verifyLocationAndRun(actionCallback) {
-  if (!navigator.geolocation) {
-    alert("Browser kee GPS hin deeggaru!");
-    return;
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      const userLat = position.coords.latitude;
-      const userLng = position.coords.longitude;
-      const distance = getDistance(OFFICE_LAT, OFFICE_LNG, userLat, userLng);
-
-      if (distance <= ALLOWED_DISTANCE) {
-        actionCallback();
-      } else {
-      alert(`Iddoo hojii hin jirtu! fageenya kee: meetira ${Math.round(distance)}.`);
-      }
-    },
-    () => {
-      alert("Maaloo hayyama Location (GPS) banii yaali!");
-    }
-  );
-}
-// Hojjettoota fi Attendance gabatee keessatti agarsiisuuf
-function renderEmployees() {
-  if (employees.length === 0) {
-    tableBody.innerHTML = `<tr><td> colspan="8" class="empty-msg">no employees added yet.<td></tr>`;
-    return;
-  }
-
-  tableBody.innerHTML = employees
-    .map(
-      (emp, index) =>`
-      <tr>
-        <td>${index + 1}</td>
-        <td>${emp.name}</td>
-        <td>${emp.email}</td>
-        <td>${emp.department}</td>
-        <td>${emp.position}</td>
-        <td>${emp.checkIn || "-"}</td>
-        <td>${emp.checkOut || "-"}</td>
-        <td>
-          <button onclick="checkIn(${index})" style="background:#16a34a; color:white; border:none; padding:5px 8px; border-radius:4px; cursor:pointer; margin-right:4px;">Check In</button>
-          <button onclick="checkOut(${index})" style="background:#f59e0b; color:white; border:none; padding:5px 8px; border-radius:4px; cursor:pointer; margin-right:4px;">Check Out</button>
-          <button class="delete-btn" onclick="deleteEmployee(${index})">Delete</button>
-        </td>
-      </tr>
-    `
-    )
-    .join("");
-}
-
-// Hojjetaa haaraa galmeessuuf
-form.addEventListener("submit", function (e) {
-  e.preventDefault();
-
-  const name = document.getElementById("empName").value.trim();
-  const email = document.getElementById("empEmail").value.trim();
-  const department = document.getElementById("empDepartment").value;
-  const position = document.getElementById("empPosition").value.trim();
-
-  if (!name || !email || !department || !position) return;
-
-  employees.push({
-    name,
-    email,
-    department,
-    position,
-    checkIn: "-",
-    checkOut: "-"
-  });
-
-  localStorage.setItem("employees", JSON.stringify(employees));
-  renderEmployees();
-  form.reset();
-});
-
-// Hojii yeroo seene galmeessuuf (Check-In + GPS)
+// ==========================================
+// 5. Check In (Bilbila Tokkoon Guyyaatti Si'a Tokko Qofa!)
+// ==========================================
 function checkIn(index) {
-  verifyLocationAndRun(() => {
-    employees[index].checkIn = getCurrentTime();
-    employees[index].checkOut = "-";
-    localStorage.setItem("employees", JSON.stringify(employees));
-    renderEmployees();
-  });
-}
+  const today = new Date().toISOString().split('T')[0];
+  const lastCheckInDate = localStorage.getItem('device_last_checkin_date');
 
-// Hojii yeroo bahe galmeessuuf (Check-Out + GPS)
-function checkOut(index) {
-  if (!employees[index].checkIn || employees[index].checkIn === "-") {
-    alert("Dursee Check-In godhi!");
+  if (lastCheckInDate === today) {
+    alert("Bilbila kanaan har'a duraan yeroo tokko galmooftaniittu! Guyyaatti si'a tokko qofa hayyamama.");
     return;
   }
-  verifyLocationAndRun(() => {
-    employees[index].checkOut = getCurrentTime();
-    localStorage.setItem("employees", JSON.stringify(employees));
-    renderEmployees();
-  });
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      function(position) {
+        const userLat = position.coords.latitude;
+        const userLon = position.coords.longitude;
+        const distance = calculateDistance(userLat, userLon, OFFICE_LAT, OFFICE_LON);
+
+        if (distance <= MAX_DISTANCE_METERS) {
+          const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          employees[index].checkIn = now;
+
+          localStorage.setItem('device_last_checkin_date', today);
+
+          saveEmployees();
+          renderEmployees();
+          alert(`Check-In milkaa'inaan galmaa'eera! (${Math.round(distance)}m iddoo hojii irraa)`);
+        } else {
+          alert(`Iddoo hojii hin jirtu! Fageenyi kee ammaa: ${Math.round(distance)}m (Meetira ${MAX_DISTANCE_METERS} keessa ta'uu qabda).`);
+        }
+      },
+      function(error) {
+        alert("Location (GPS) argachuu hin dandeenye. Maaloo Location bilbila keetii banii 'Allow' tuqi.");
+      },
+      { enableHighAccuracy: true }
+    );
+  } else {
+    alert("Browseriin kun GPS hin deeggaru.");
+  }
 }
 
-// Hojjetaa haquuf (Delete)
-function deleteEmployee(index) {
-  employees.splice(index, 1);
-  localStorage.setItem("employees", JSON.stringify(employees));
+// ==========================================
+// 6. Check Out fi Delete
+// ==========================================
+function checkOut(index) {
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  employees[index].checkOut = now;
+  saveEmployees();
   renderEmployees();
+  alert("Check-Out galmaa'eera!");
 }
 
-// Hojjetaa maqaa, email, ykn department dhaan barbaaduuf (Search)
-function searchEmployees() {
-  const query = document.getElementById("searchInput").value.toLowerCase();
-  const rows = document.querySelectorAll("#employeeTableBody tr");
-
-  rows.forEach((row) => {
-    const text = row.innerText.toLowerCase();
-    row.style.display = text.includes(query) ? "" : "none";
-  });
+function deleteEmployee(index) {
+  if (confirm("Hojjetaa kana haquu barbaaddaa?")) {
+    employees.splice(index, 1);
+    saveEmployees();
+    renderEmployees();
+  }
 }
 
 renderEmployees();

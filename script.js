@@ -1,8 +1,8 @@
 // ==========================================
 // 1. Qindaa'ina Iddoo Hojii (Office GPS)
 // ==========================================
-const OFFICE_LAT = 9.3500; // Koordinaatii waajjira keetii (Latitude)
-const OFFICE_LON = 42.8000; // Koordinaatii waajjira keetii (Longitude)
+const OFFICE_LAT = 9.356812; // Koordinaatii waajjira keetii (Latitude)
+const OFFICE_LON = 42.795432; // Koordinaatii waajjira keetii (Longitude)
 const MAX_DISTANCE_METERS = 50; // Meetira 50 keessa qofa
 
 let employees = JSON.parse(localStorage.getItem('employees')) || [];

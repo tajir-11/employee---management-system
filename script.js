@@ -8,7 +8,7 @@ const MAX_DISTANCE_METERS = 50; // Meetira 50 keessa qofa
 let employees = JSON.parse(localStorage.getItem('employees')) || [];
 
 const employeeForm = document.getElementById('employeeForm');
-const employeeList = document.getElementById('employeeList');
+const employeeList = document.getElementById('employeeTableBody');
 
 // ==========================================
 // 2. Formii Hojjetaa Haaraa Galmeessuu
@@ -17,9 +17,9 @@ if (employeeForm) {
   employeeForm.addEventListener('submit', function(e) {
     e.preventDefault();
 
-    const name = document.getElementById('empDepartment').value.trim();
+    const name = document.getElementById('empName').value.trim();
     const email = document.getElementById('empEmail').value.trim();
-    const department = document.getElementById('empDept').value.trim();
+    const department = document.getElementById('empDepartment').value.trim();
     const position = document.getElementById('empPosition').value.trim();
 
     if (!name||!email||!department || !position) {

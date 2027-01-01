@@ -17,6 +17,41 @@ function verifyAdmin() {
   return false;
 }
 
+function getTodayDate() {
+  const today = new Date();
+  return today.toISOString().split('T')[0];
+}
+
+async function loadEmployees() {
+  const tableBody = document.getElementById('employeeTableBody') || document.querySelector('tbody');
+  if (!tableBody) return;
+
+  const { data, error } = await supabaseClient
+    .from('employees')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Dogoggora:', error);
+    return;
+  }
+
+  tableBody.innerHTML = '';
+
+  data.forEach((emp) => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${emp.name || ''}</td>
+      <td>${emp.email || ''}</td>
+      <td>${emp.department || ''}</td>
+      <td>${emp.position || ''}</td>
+      <td>${emp.check_in || '-'}</td>
+      <td>${emp.check_out || '-'}</td>
+      <td><button onclick="deleteEmployee('${emp.id}')">Haqi</button></td>`
+    ;
+    tableBody.appendChild(row);
+  });
+}
 // ==========================================
 // 4. HOJJETAA HAARAA DABALUU (PASSWORD ADMIN)
 // ==========================================

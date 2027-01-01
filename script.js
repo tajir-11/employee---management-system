@@ -1,96 +1,15 @@
-// ====alert(`Iddo hojii hin jirtu!Fageenya kee ammaa:${distance}m (Meetira ${MAX-DISTAANCE-METERS}keessa ta'uu qabada).`);======================================
-// 1. SUPABASE CONFIGURATION
 // ==========================================
-const SUPABASE_URL = 'https://jtisazpylfffvedkpfvx.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_-KlpZXHAfEHUE-h0t0OV2A_MuM2mYlL';
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-// ==========================================
-// 2. GPS CONFIGURATION (Meetira 50)
-// ==========================================
-const OFFICE_LAT = 9.356812; // Koordinaatii GPS iddoo hojii keetii galchi
-const OFFICE_LON = 42.795432; // Koordinaatii GPS iddoo hojii keetii galchi
-const MAX_DISTANCE_METERS = 50; // Yoo qorannoo barbaadde 5000 gochuu dandeessa
-
-// Fageenya GPS shallaguuf (Haversine formula)
-function getDistanceInMeters(lat1, lon1, lat2, lon2) {
-  const R = 6371e3; // Radius lafaa meetiraan
-  const φ1 = lat1 * Math.PI / 180;
-  const φ2 = lat2 * Math.PI / 180;
-  const Δφ = (lat2 - lat1) * Math.PI / 180;
-  const Δλ = (lon2 - lon1) * Math.PI / 180;
-
-  const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-            Math.cos(φ1) * Math.cos(φ2) *
-            Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return R * c;
-}
-
-// Guyyaa har'aa argachuuf (YYYY-MM-DD)
-function getTodayDate() {
-  return new Date().toISOString().split('T')[0];
-}
-
-// Sa'aatii ammaa argachuuf (fkn: 08:17 AM)
-function getCurrentTime() {
-  return new Date().toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true
-  });
-}
-
-// ==========================================
-// 3. HOJJETTOOTA SUPABASE IRRAA DUBBISUU
-// ==========================================
-const employeeForm = document.getElementById('employeeForm');
-const employeeTableBody = document.getElementById('employeeTableBody');
-
-async function loadEmployees() {
-  const { data: employees, error } = await supabaseClient
-    .from('employees')
-    .select('*')
-    .order('id', { ascending: true });
-
-  if (error) {
-    console.error('Error loading employees:', error);
-    return;
-  }
-
-  employeeTableBody.innerHTML = '';
-
-  employees.forEach((emp, index) => {
-    const row = document.createElement('tr');
-    row.innerHTML = `
-      <td>${index + 1}</td>
-      <td>${emp.name}</td>
-      <td>${emp.email}</td>
-      <td>${emp.department}</td>
-      <td>${emp.position}</td>
-      <td>${emp.check_in || '-'}</td>
-      <td>${emp.check_out || '-'}</td>
-      <td>
-        <button onclick="checkIn(${emp.id})">Check In</button>
-        <button onclick="checkOut(${emp.id})">Check Out</button>
-        <button onclick="deleteEmployee(${emp.id})">Delete</button>
-      </td>
-    `;
-    employeeTableBody.appendChild(row);
-  });
-}
-// ==========================================
-// 4. HOJJETAA HAARAA DABALUU
+// 4. HOJJETAA HAARAA DABALUU (PASSWORD ADMIN)
 // ==========================================
 if (employeeForm) {
   employeeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!verifyAdmin()) return;
 
-    const name = document.getElementById('empName').value.trim();
-    const email = document.getElementById('empEmail').value.trim();
-    const department = document.getElementById('empDepartment').value.trim();
-    const position = document.getElementById('empPosition').value.trim();
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const department = document.getElementById('department').value.trim();
+    const position = document.getElementById('position').value.trim();
 
     if (!name||!email||!department || !position) {
       alert('Maaloo iddoo hunda guuti!');
@@ -104,6 +23,7 @@ if (employeeForm) {
     if (error) {
       alert('Dogoggora: ' + error.message);
     } else {
+      alert("Hojjetaan milkaa'inaan dabalameera!");
       employeeForm.reset();
       loadEmployees();
     }
@@ -111,13 +31,12 @@ if (employeeForm) {
 }
 
 // ==========================================
-// 5. CHECK-IN (GPS + SEERA BILBILA TOKKOO)
+// 5. CHECK-IN (ATTENDANCE TABLE + GPS)
 // ==========================================
 async function checkIn(id) {
   const today = getTodayDate();
   const lastCheckInDate = localStorage.getItem('device_last_checkin_date');
 
-  // Bilbila tokkoon guyyaatti yeroo tokko qofa
   if (lastCheckInDate === today) {
     alert("Bilbila kanaan har'a duraan yeroo tokko galmooftaniittu!");
     return;
@@ -130,20 +49,35 @@ async function checkIn(id) {
 
   navigator.geolocation.getCurrentPosition(
     async (position) => {
-      const userLat = position.coords.latitude;
-      const userLon = position.coords.longitude;
-      const distance = Math.round(getDistanceInMeters(userLat, userLon, OFFICE_LAT, OFFICE_LON));
+      const distance = Math.round(
+        getDistanceInMeters(position.coords.latitude, position.coords.longitude, OFFICE_LAT, OFFICE_LON)
+      );
 
       if (distance > MAX_DISTANCE_METERS) {
-        alert("Iddoo hojii hin jirtu! Fageenya Kee ammaa:${Distance}m (Meetira ${Max_Distance_Meters} keessa ta'uu qabda).");
+        alert(`Iddoo hojii hin jirtu! Fageenyi kee ammaa: ${distance}m (Meetira ${MAX_DISTANCE_METERS} keessa ta'uu qabda).`);
         return;
       }
 
       const timeNow = getCurrentTime();
-      const { error } = await supabaseClient
-        .from('employees')
-        .update({ check_in: timeNow })
-        .eq('id', id);
+
+      const { data: existing } = await supabaseClient
+        .from('attendance')
+        .select('id')
+        .eq('employee_id', id)
+        .eq('date', today)
+        .maybeSingle();
+
+      let error;
+      if (existing) {
+        ({ error } = await supabaseClient
+          .from('attendance')
+          .update({ check_in: timeNow })
+          .eq('id', existing.id));
+      } else {
+        ({ error } = await supabaseClient
+          .from('attendance')
+          .insert([{ employee_id: id, date: today, check_in: timeNow, check_out: '-' }]));
+      }
 
       if (error) {
         alert('Dogoggora Check-In: ' + error.message);
@@ -151,6 +85,7 @@ async function checkIn(id) {
         localStorage.setItem('device_last_checkin_date', today);
         alert("Check-In milkaa'inaan galmaa'eera!");
         loadEmployees();
+        loadWeeklyAttendance();
       }
     },
     (err) => {
@@ -161,27 +96,58 @@ async function checkIn(id) {
 }
 
 // ==========================================
-// 6. CHECK-OUT
+// 6. CHECK-OUT (ATTENDANCE TABLE + GPS)
 // ==========================================
-async function checkOut(id) {
-  const timeNow = getCurrentTime();
-  const { error } = await supabaseClient
-    .from('employees')
-    .update({ check_out: timeNow })
-    .eq('id', id);
-
-  if (error) {
-    alert('Dogoggora Check-Out: ' + error.message);
-  } else {
-    alert("Check-Out milkaa'inaan galmaa'eera!");
-    loadEmployees();
+async function checkOut(id, currentCheckIn) {
+  if (!currentCheckIn || currentCheckIn === '-') {
+    alert("Dura Check In godhaa! Osoo Check In hin godhin Check Out hin danda'amu.");
+    return;
   }
+
+  if (!navigator.geolocation) {
+    alert('Bilbilli kee GPS hin deeggaru!');
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const distance = Math.round(
+        getDistanceInMeters(position.coords.latitude, position.coords.longitude, OFFICE_LAT, OFFICE_LON)
+      );
+
+      if (distance > MAX_DISTANCE_METERS) {
+        alert(`Iddoo hojii hin jirtu! Fageenyi kee ammaa: ${distance}m (Meetira ${MAX_DISTANCE_METERS} keessa ta'uu qabda).`);
+        return;
+      }
+
+      const today = getTodayDate();
+      const timeNow = getCurrentTime();
+
+      const { error } = await supabaseClient
+        .from('attendance')
+        .update({ check_out: timeNow })
+        .eq('employee_id', id)
+        .eq('date', today);
+        if (error) {
+        alert('Dogoggora Check-Out: ' + error.message);
+      } else {
+        alert("Check-Out milkaa'inaan galmaa'eera!");
+        loadEmployees();
+        loadWeeklyAttendance();
+      }
+    },
+    (err) => {
+      alert('Hayyama Location (GPS) kenni! (' + err.message + ')');
+    },
+    { enableHighAccuracy: true }
+  );
 }
 
 // ==========================================
-// 7. HOJJETAA HAQUU (DELETE)
+// 7. HOJJETAA HAQUU (PASSWORD ADMIN)
 // ==========================================
 async function deleteEmployee(id) {
+  if (!verifyAdmin()) return;
   if (!confirm('Hojjetaa kana haquu barbaaddaa?')) return;
 
   const { error } = await supabaseClient
@@ -192,9 +158,62 @@ async function deleteEmployee(id) {
   if (error) {
     alert('Dogoggora: ' + error.message);
   } else {
+    alert('Hojjetaan haqameera.');
     loadEmployees();
+    loadWeeklyAttendance();
   }
 }
 
-// Fuulli yeroo banamu hojjettoota battalumatti fidi
-document.addEventListener('DOMContentLoaded', loadEmployees);
+// ==========================================
+// 8. GABAASA ATTENDANCE TORBANII (GUYYAA 7)
+// ==========================================
+function getDateNDaysAgo(days) {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  return d.toISOString().split('T')[0];
+}
+
+async function loadWeeklyAttendance() {
+  const weeklyTableBody = document.getElementById('weeklyTableBody');
+  if (!weeklyTableBody) return;
+
+  const sevenDaysAgo = getDateNDaysAgo(6);
+  const today = getTodayDate();
+
+  const { data: records, error } = await supabaseClient
+    .from('attendance')
+    .select('date, check_in, check_out, employees(name)')
+    .gte('date', sevenDaysAgo)
+    .lte('date', today)
+    .order('date', { ascending: false });
+
+  if (error) {
+    console.error('Error loading weekly attendance:', error);
+    return;
+  }
+
+  weeklyTableBody.innerHTML = '';
+
+  if (!records || records.length === 0) {
+    weeklyTableBody.innerHTML = <tr><td colspan="5" style="text-align:center;">Torban kana keessa ragaan galmaa'e hin jiru.</td></tr>;
+    return;
+  }
+
+  records.forEach((rec, index) => {
+    const row = document.createElement('tr');
+    const empName = rec.employees ? rec.employees.name : 'Hin beekamne';
+    row.innerHTML = `
+      <td>${index + 1}</td>
+      <td>${empName}</td>
+      <td>${rec.date}</td>
+      <td>${rec.check_in || '-'}</td>
+      <td>${rec.check_out || '-'}</td>
+    `;
+    weeklyTableBody.appendChild(row);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadEmployees();
+  loadWeeklyAttendance();
+});

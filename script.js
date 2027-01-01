@@ -195,7 +195,7 @@ async function loadWeeklyAttendance() {
   weeklyTableBody.innerHTML = '';
 
   if (!records || records.length === 0) {
-    weeklyTableBody.innerHTML = <tr><td colspan="5" style="text-align:center;">Torban kana keessa ragaan galmaa'e hin jiru.</td></tr>;
+    weeklyTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Torban kana keessa ragaan galmaa'e hin jiru.</td></tr>`;
     return;
   }
 

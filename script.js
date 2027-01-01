@@ -64,12 +64,6 @@ async function checkOut(id) {
   if (error) alert(error.message); else load();
 }
 
-async function delEmp(id) {
-  if (prompt("password Haquuf galchi:") !== DELETE_CODE) return alert("Password dogoggora!");
-  if (!confirm("Hojjetaa kana haquu barbaaddaa?")) return;
-  const { error } = await db.from('employees').delete().eq('id', id);
-  if (error) alert(error.message); else load();
-}
 
 document.getElementById('employeeForm').addEventListener('submit', async (e) => {
   e.preventDefault();

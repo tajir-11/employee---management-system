@@ -42,8 +42,8 @@ async function loadEmployees() {
       <td>${emp.email || ''}</td>
       <td>${emp.department || ''}</td>
       <td>${emp.position || ''}</td>
-      <td>${emp.check_in ? emp.check_in : <button onclick="checkIn('${emp.id}')">Check In</button>}</td>
-      <td>${emp.check_out ? emp.check_out : <button onclick="checkOut('${emp.id}')">Check Out</button>}</td>
+      <td>${emp.check_in ? emp.check_in :`<button onclick="checkIn('${emp.id}')">Check In</button>`}</td>
+      <td>${emp.check_out ? emp.check_out :`<button onclick="checkOut('${emp.id}')">Check Out</button>`}</td>
       <td><button onclick="deleteEmployee('${emp.id}')">Haqi</button></td>
     ;
     tableBody.appendChild(row);

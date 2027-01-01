@@ -4,6 +4,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const OFFICE_LAT = 9.3611052, OFFICE_LON = 42.8285816, MAX_DIST = 50;
 const ADMIN_CODE = "1234"; // Password Add Employee fi Delete
+const DELETE_CODE ="tajir1517@#";//passWord Haqi (DELETE) qofafaaf - tajir1517@# jijjiiri
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const today = () => new Date().toISOString().split('T')[0];
 

@@ -1,4 +1,4 @@
-// ==========================================
+// ====alert(`Iddo hojii hin jirtu!Fageenya kee ammaa:${distance}m (Meetira ${MAX-DISTAANCE-METERS}keessa ta'uu qabada).`);======================================
 // 1. SUPABASE CONFIGURATION
 // ==========================================
 const SUPABASE_URL = 'https://jtisazpylfffvedkpfvx.supabase.co';

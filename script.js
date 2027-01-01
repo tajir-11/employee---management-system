@@ -35,19 +35,25 @@ async function loadEmployees() {
 
   tableBody.innerHTML = '';
   data.forEach((emp, index) => {
-    const row = document.createElement('tr');
-    row.innerHTML = 
-      <td>${index + 1}</td>
-      <td>${emp.name || ''}</td>
-      <td>${emp.email || ''}</td>
-      <td>${emp.department || ''}</td>
-      <td>${emp.position || ''}</td>
-      <td>${emp.check_in ? emp.check_in :`<button onclick="checkIn('${emp.id}')">Check In</button>`}</td>
-      <td>${emp.check_out ? emp.check_out :`<button onclick="checkOut('${emp.id}')">Check Out</button>`}</td>
-      <td><button onclick="deleteEmployee('${emp.id}')">Haqi</button></td>
-    ;
+  const checkInCell = emp.check_in
+      ? emp.check_in
+      : '<button onclick="checkIn(\'' + emp.id + '\')">Check In</button>';
+    const checkOutCell = emp.check_out
+      ? emp.check_out
+      : '<button onclick="checkOut(\'' + emp.id + '\')">Check Out</button>';
+
+    row.innerHTML =
+      '<td>' + (index + 1) + '</td>' +
+      '<td>' + (emp.name || '') + '</td>' +
+      '<td>' + (emp.email || '') + '</td>' +
+      '<td>' + (emp.department || '') + '</td>' +
+      '<td>' + (emp.position || '') + '</td>' +
+      '<td>' + checkInCell + '</td>' +
+      '<td>' + checkOutCell + '</td>' +
+      '<td><button onclick="deleteEmployee(\'' + emp.id + '\')">Haqi</button></td>';
     tableBody.appendChild(row);
   });
+}
             function checkIn(id) {
   if (!navigator.geolocation) return alert("Browser kee GPS hin deeggaru!");
 

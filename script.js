@@ -1,5 +1,5 @@
 const SUPABASE_URL = 'https://jtisazpylfffvedkpfvx.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_-KipZXHAfEHUE-hO...'; // <--- Key kee guutuu Supabase irraa asitti kaa'i
+const SUPABASE_ANON_KEY = `sb_publishable_-KlpZXHAfEHUE-h0t0OV2A_MuM2mYlL`;// <--- Key kee guutuu Supabase irraa asitti kaa'i
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const employeeForm = document.getElementById('employeeForm');

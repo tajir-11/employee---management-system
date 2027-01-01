@@ -1,8 +1,8 @@
 // ==========================================
 // 1. SUPABASE CONFIGURATION & ELEMENTS
-// ==========================================
-const SUPABASE_URL = 'https://itsazpylffvedkpfvx.supabase.co';
-const SUPABASE_ANON_KEY =`sb_publishable_-KlpZXHAfEHUE-h0t0OV2A_MuM2mYlL`;
+// =========================================;
+const SUPABASE_URL =`https://jtisazpylfffvedkpfvx.supabase.co`;
+const SUPABASE_ANON_KEY =`sb_publishable_-KlpZXHAfEHUE-h0t0OV2A_MuM2mYlL`
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const employeeForm = document.getElementById('employeeForm');

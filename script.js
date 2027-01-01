@@ -87,10 +87,10 @@ if (employeeForm) {
   employeeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const name = document.getElementById('name').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const department = document.getElementById('department').value.trim();
-    const position = document.getElementById('position').value.trim();
+    const name = document.getElementById('empname').value.trim();
+    const email = document.getElementById('empemail').value.trim();
+    const department = document.getElementById('empdepartment').value.trim();
+    const position = document.getElementById('empPosition').value.trim();
 
     if (!name||!email||!department || !position) {
       alert('Maaloo iddoo hunda guuti!');

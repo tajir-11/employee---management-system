@@ -60,14 +60,14 @@ async function loadEmployees() {
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const dist = Math.round(getDistance(pos.coords.latitude, pos.coords.longitude, OFFICE_LAT, OFFICE_LON));
     if (dist > MAX_DISTANCE) {
-      return alert(Iddoo hojii hin jirtu! Fageenyi kee: ${dist}m (Meetira ${MAX_DISTANCE} keessa ta'uu qabda).);
+      return alert(`Iddoo hojii hin jirtu! Fageenyi kee: `+ dist +`m (Meetira ` + MAX_DISTANCE + ` keessa ta\'uu qabda).);
     }
 
     const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const { error } = await supabaseClient.from('employees').update({ check_in: timeNow }).eq('id', id);
     if (error) alert('Dogoggora: ' + error.message);
     else {
-      alert(Check In milkaa'eera! (${dist}m));
+      alert(`Check In milkaa\'eera!(` + dist + `m));
       loadEmployees();
     }
   }, () => alert("GPS (Location) hayyamuu qabda!"));

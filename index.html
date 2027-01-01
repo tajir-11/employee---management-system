@@ -1,92 +1,112 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="om">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Employee Management System</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Supabase JS Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-  <header>
+  <header class="navbar">
     <h1>Employee Management System</h1>
   </header>
 
   <main class="container">
-    <!-- Form: Hojjetaa Haaraa Galmeessuuf -->
-    <section class="form-card">
+
+    <!-- 1. FORMII HOJJETAA HAARAA DABALUU -->
+    <section class="card">
       <h2>Add New Employee</h2>
-      <form id="employeeForm">
+      <form id="employeeForm" class="employee-form">
         <div class="form-group">
-          <label for="empName">Full Name</label>
-          <input type="text" id="empName" placeholder="e.g., Tajir Abdi" required>
+          <label for="name">Full Name</label>
+          <input type="text" id="name" placeholder="e.g., Tajir Abdi" required />
         </div>
 
         <div class="form-group">
-          <label for="empEmail">Email</label>
-          <input type="email" id="empEmail" placeholder="e.g., employee@example.com" required>
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="e.g., employee@example.com" required />
         </div>
 
         <div class="form-group">
-          <label for="empDepartment">Department</label>
-          <select id="empDepartment" required>
+          <label for="department">Department</label>
+          <select id="department" required>
             <option value="">-- Select Department --</option>
             <option value="IT & Software">IT & Software</option>
             <option value="Human Resources">Human Resources</option>
-            <option value="Finance">Finance</option>
             <option value="Marketing">Marketing</option>
-            <option value="Operations">Operations</option>
+            <option value="Finance">Finance</option>
           </select>
         </div>
 
         <div class="form-group">
-          <label for="empPosition">Position / Role</label>
-          <input type="text" id="empPosition" placeholder="e.g., Web Developer" required>
+          <label for="position">Position / Role</label>
+          <input type="text" id="position" placeholder="e.g., Web Developer" required />
         </div>
 
         <button type="submit" class="btn-primary">Add Employee</button>
       </form>
     </section>
 
-    <!-- Table: Employee Directory + Search + Attendance -->
-    <section class="table-card">
+    <!-- 2. TARREE HOJJETTOOTAA (EMPLOYEE DIRECTORY) -->
+    <section class="card" style="margin-top: 24px;">
       <h2>Employee Directory</h2>
-
-      <!-- Search Bar -->
-      <input 
-        type="text" 
-        id="searchInput" 
-        placeholder="Maqaa, email ykn department barbaadi..." 
-        onkeyup="searchEmployees()"
-        style="width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #cbd5e1; border-radius: 6px;"
-      >
-
-      <div class="table-responsive">
-        <table>
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Maqaa, email ykn department barbaadi..."
+        style="width: 100%; padding: 8px; margin-bottom: 12px;"
+      />
+      <div style="overflow-x: auto;">
+        <table border="1" cellpadding="8" cellspacing="0" style="width: 100%; border-collapse: collapse;">
           <thead>
             <tr>
               <th>#</th>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Department</th>
-              <th>Position</th>
-              <th>Check-In</th>
-              <th>Check-Out</th>
-              <th>Action</th>
+              <th>NAME</th>
+              <th>EMAIL</th>
+              <th>DEPARTMENT</th>
+              <th>POSITION</th>
+              <th>CHECK-IN</th>
+              <th>CHECK-OUT</th>
+              <th>ACTION</th>
             </tr>
           </thead>
-          <tbody id="employeeTableBody">
-            <!-- Ragaan JavaScript irraa asitti mul'ata -->
-          </tbody>
+          <tbody id="employeeTableBody"></tbody>
         </table>
       </div>
     </section>
+
+    <!-- 3. GABAASA ATTENDANCE TORBANII (GUYYAA 7 DARBAN) -->
+    <section class="card" style="margin-top: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2>Gabaasa Attendance Torbanii (Guyyaa 7 Darban)</h2>
+        <button type="button" onclick="loadWeeklyAttendance()">Haaromsi (Refresh)</button>
+      </div>
+      <div style="overflow-x: auto;">
+        <table border="1" cellpadding="8" cellspacing="0" style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Maqaa Hojjetaa</th>
+              <th>Guyyaa</th>
+              <th>Check In</th>
+              <th>Check Out</th>
+            </tr>
+          </thead>
+          <tbody id="weeklyTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
   </main>
 
-  <footer>
+  <footer class="footer" style="text-align: center; margin-top: 32px; padding: 16px;">
     <p>&copy; 2026 Employee Management System | Built by tajir abdi</p>
   </footer>
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-<script src="script.js"></script>
+
+  <!-- JavaScript File -->
+  <script src="js/script.js"></script>
 </body>
 </html>

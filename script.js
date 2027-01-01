@@ -1,62 +1,65 @@
 // ==========================================
-// 1. Qindaa'ina Iddoo Hojii (Office GPS)
+// 1. SUPABASE CONFIGURATION
 // ==========================================
-const OFFICE_LAT = 9.360966; // Koordinaatii waajjira keetii (Latitude)
-const OFFICE_LON = 42.828644; // Koordinaatii waajjira keetii (Longitude)
-const MAX_DISTANCE_METERS = 50; // Meetira 50 keessa qofa
-
-let employees = JSON.parse(localStorage.getItem('employees')) || [];
-
-const employeeForm = document.getElementById('employeeForm');
-const employeeList = document.getElementById('employeeTableBody');
+const SUPABASE_URL = 'https://jtisazpylfffvedkpfvx.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_-KlpZXHAfEHUE-h0t0OV2A_MuM2mYlL';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ==========================================
-// 2. Formii Hojjetaa Haaraa Galmeessuu
+// 2. GPS CONFIGURATION (Meetira 50)
 // ==========================================
-if (employeeForm) {
-  employeeForm.addEventListener('submit', function(e) {
-    e.preventDefault();
+const OFFICE_LAT = 9.356812; // Koordinaatii GPS iddoo hojii keetii galchi
+const OFFICE_LON = 42.795432; // Koordinaatii GPS iddoo hojii keetii galchi
+const MAX_DISTANCE_METERS = 50; // Yoo qorannoo barbaadde 5000 gochuu dandeessa
 
-    const name = document.getElementById('empName').value.trim();
-    const email = document.getElementById('empEmail').value.trim();
-    const department = document.getElementById('empDepartment').value.trim();
-    const position = document.getElementById('empPosition').value.trim();
+// Fageenya GPS shallaguuf (Haversine formula)
+function getDistanceInMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371e3; // Radius lafaa meetiraan
+  const φ1 = lat1 * Math.PI / 180;
+  const φ2 = lat2 * Math.PI / 180;
+  const Δφ = (lat2 - lat1) * Math.PI / 180;
+  const Δλ = (lon2 - lon1) * Math.PI / 180;
 
-    if (!name||!email||!department || !position) {
-      alert("Maaloo odeeffannoo hunda guuti!");
-      return;
-    }
+  const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+            Math.cos(φ1) * Math.cos(φ2) *
+            Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-    employees.push({
-      name,
-      email,
-      department,
-      position,
-      checkIn: null,
-      checkOut: null
-    });
+  return R * c;
+}
 
-    saveEmployees();
-    renderEmployees();
-    employeeForm.reset();
+// Guyyaa har'aa argachuuf (YYYY-MM-DD)
+function getTodayDate() {
+  return new Date().toISOString().split('T')[0];
+}
+
+// Sa'aatii ammaa argachuuf (fkn: 08:17 AM)
+function getCurrentTime() {
+  return new Date().toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
   });
 }
 
 // ==========================================
-// 3. Hojjettoota Save Gochuu fi Agarsiisuu
+// 3. HOJJETTOOTA SUPABASE IRRAA DUBBISUU
 // ==========================================
-function saveEmployees() {
-  localStorage.setItem('employees', JSON.stringify(employees));
-}
+const employeeForm = document.getElementById('employeeForm');
+const employeeTableBody = document.getElementById('employeeTableBody');
 
-function renderEmployees() {
-  if (!employeeList) return;
-  employeeList.innerHTML = '';
+async function loadEmployees() {
+  const { data: employees, error } = await supabaseClient
+    .from('employees')
+    .select('*')
+    .order('id', { ascending: true });
 
-  if (employees.length === 0) {
-    employeeList.innerHTML = `<tr><td colspan="8" class="empty-msg">No employees added yet.</td></tr>`;
+  if (error) {
+    console.error('Error loading employees:', error);
     return;
   }
+
+  employeeTableBody.innerHTML = '';
 
   employees.forEach((emp, index) => {
     const row = document.createElement('tr');
@@ -66,94 +69,132 @@ function renderEmployees() {
       <td>${emp.email}</td>
       <td>${emp.department}</td>
       <td>${emp.position}</td>
-      <td>${emp.checkIn ? emp.checkIn : '-'}</td>
-      <td>${emp.checkOut ? emp.checkOut : '-'}</td>
+      <td>${emp.check_in || '-'}</td>
+      <td>${emp.check_out || '-'}</td>
       <td>
-        <button class="btn-checkin" onclick="checkIn(${index})">Check In</button>
-        <button class="btn-checkout" onclick="checkOut(${index})">Check Out</button>
-        <button class="btn-delete" onclick="deleteEmployee(${index})">Delete</button>
+        <button onclick="checkIn(${emp.id})">Check In</button>
+        <button onclick="checkOut(${emp.id})">Check Out</button>
+        <button onclick="deleteEmployee(${emp.id})">Delete</button>
       </td>
     `;
-    employeeList.appendChild(row);
+    employeeTableBody.appendChild(row);
   });
 }
 // ==========================================
-// 4. Fageenya GPS Safaruu (Haversine Formula)
+// 4. HOJJETAA HAARAA DABALUU
 // ==========================================
-function calculateDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371e3;
-  const φ1 = (lat1 * Math.PI) / 180;
-  const φ2 = (lat2 * Math.PI) / 180;
-  const Δφ = ((lat2 - lat1) * Math.PI) / 180;
-  const Δλ = ((lon2 - lon1) * Math.PI) / 180;
+if (employeeForm) {
+  employeeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
 
-  const a =
-    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const department = document.getElementById('department').value.trim();
+    const position = document.getElementById('position').value.trim();
 
-  return R * c;
+    if (!name||!email||!department || !position) {
+      alert('Maaloo iddoo hunda guuti!');
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from('employees')
+      .insert([{ name, email, department, position, check_in: '-', check_out: '-' }]);
+
+    if (error) {
+      alert('Dogoggora: ' + error.message);
+    } else {
+      employeeForm.reset();
+      loadEmployees();
+    }
+  });
 }
 
 // ==========================================
-// 5. Check In (Bilbila Tokkoon Guyyaatti Si'a Tokko Qofa!)
+// 5. CHECK-IN (GPS + SEERA BILBILA TOKKOO)
 // ==========================================
-function checkIn(index) {
-  const today = new Date().toISOString().split('T')[0];
+async function checkIn(id) {
+  const today = getTodayDate();
   const lastCheckInDate = localStorage.getItem('device_last_checkin_date');
 
+  // Bilbila tokkoon guyyaatti yeroo tokko qofa
   if (lastCheckInDate === today) {
-    alert("Bilbila kanaan har'a duraan yeroo tokko galmooftaniittu! Guyyaatti si'a tokko qofa hayyamama.");
+    alert("Bilbila kanaan har'a duraan yeroo tokko galmooftaniittu!");
     return;
   }
 
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      function(position) {
-        const userLat = position.coords.latitude;
-        const userLon = position.coords.longitude;
-        const distance = calculateDistance(userLat, userLon, OFFICE_LAT, OFFICE_LON);
+  if (!navigator.geolocation) {
+    alert('Bilbilli kee GPS hin deeggaru!');
+    return;
+  }
 
-        if (distance <= MAX_DISTANCE_METERS) {
-          const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          employees[index].checkIn = now;
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const userLat = position.coords.latitude;
+      const userLon = position.coords.longitude;
+      const distance = Math.round(getDistanceInMeters(userLat, userLon, OFFICE_LAT, OFFICE_LON));
 
-          localStorage.setItem('device_last_checkin_date', today);
+      if (distance > MAX_DISTANCE_METERS) {
+        alert("Iddoo hojii hin jirtu! Fageenya Kee ammaa:${Distance}m (Meetira ${Max_Distance_Meters} keessa ta'uu qabda).");
+        return;
+      }
 
-          saveEmployees();
-          renderEmployees();
-          alert(`Check-In milkaa'inaan galmaa'eera! (${Math.round(distance)}m iddoo hojii irraa)`);
-        } else {
-          alert(`Iddoo hojii hin jirtu! Fageenyi kee ammaa: ${Math.round(distance)}m (Meetira ${MAX_DISTANCE_METERS} keessa ta'uu qabda).`);
-        }
-      },
-      function(error) {
-        alert("Location (GPS) argachuu hin dandeenye. Maaloo Location bilbila keetii banii 'Allow' tuqi.");
-      },
-      { enableHighAccuracy: true }
-    );
+      const timeNow = getCurrentTime();
+      const { error } = await supabaseClient
+        .from('employees')
+        .update({ check_in: timeNow })
+        .eq('id', id);
+
+      if (error) {
+        alert('Dogoggora Check-In: ' + error.message);
+      } else {
+        localStorage.setItem('device_last_checkin_date', today);
+        alert("Check-In milkaa'inaan galmaa'eera!");
+        loadEmployees();
+      }
+    },
+    (err) => {
+      alert('Hayyama Location (GPS) kenni! (' + err.message + ')');
+    },
+    { enableHighAccuracy: true }
+  );
+}
+
+// ==========================================
+// 6. CHECK-OUT
+// ==========================================
+async function checkOut(id) {
+  const timeNow = getCurrentTime();
+  const { error } = await supabaseClient
+    .from('employees')
+    .update({ check_out: timeNow })
+    .eq('id', id);
+
+  if (error) {
+    alert('Dogoggora Check-Out: ' + error.message);
   } else {
-    alert("Browseriin kun GPS hin deeggaru.");
+    alert("Check-Out milkaa'inaan galmaa'eera!");
+    loadEmployees();
   }
 }
 
 // ==========================================
-// 6. Check Out fi Delete
+// 7. HOJJETAA HAQUU (DELETE)
 // ==========================================
-function checkOut(index) {
-  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  employees[index].checkOut = now;
-  saveEmployees();
-  renderEmployees();
-  alert("Check-Out galmaa'eera!");
-}
+async function deleteEmployee(id) {
+  if (!confirm('Hojjetaa kana haquu barbaaddaa?')) return;
 
-function deleteEmployee(index) {
-  if (confirm("Hojjetaa kana haquu barbaaddaa?")) {
-    employees.splice(index, 1);
-    saveEmployees();
-    renderEmployees();
+  const { error } = await supabaseClient
+    .from('employees')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    alert('Dogoggora: ' + error.message);
+  } else {
+    loadEmployees();
   }
 }
 
-renderEmployees();
+// Fuulli yeroo banamu hojjettoota battalumatti fidi
+document.addEventListener('DOMContentLoaded', loadEmployees);

@@ -41,7 +41,7 @@ async function loadEmployees() {
     const checkOutCell = emp.check_out
       ? emp.check_out
       : '<button onclick="checkOut(\'' + emp.id + '\')">Check Out</button>';
-
+const row = document.creatElement(`tr`);
     row.innerHTML =
       '<td>' + (index + 1) + '</td>' +
       '<td>' + (emp.name || '') + '</td>' +
@@ -113,5 +113,3 @@ if (employeeForm) {
 }
 
 document.addEventListener('DOMContentLoaded', loadEmployees);
-}
-}

@@ -87,9 +87,9 @@ if (employeeForm) {
   employeeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const name = document.getElementById('empname').value.trim();
-    const email = document.getElementById('empemail').value.trim();
-    const department = document.getElementById('empdepartment').value.trim();
+    const name = document.getElementById('empName').value.trim();
+    const email = document.getElementById('empEmail').value.trim();
+    const department = document.getElementById('empDepartment').value.trim();
     const position = document.getElementById('empPosition').value.trim();
 
     if (!name||!email||!department || !position) {

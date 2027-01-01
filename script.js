@@ -2,7 +2,7 @@ const SUPABASE_URL = 'https://jtisazpylfffvedkpfvx.supabase.co';
 const SUPABASE_ANON_KEY ='sb_publishable_-KlpZXHAfEHUE-h0t0OV2A_MuM2mYlL';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const OFFICE_LAT = 9.3545, OFFICE_LON = 42.7960, MAX_DIST = 50;
+const OFFICE_LAT = 9.3611052, OFFICE_LON = 42.8285816, MAX_DIST = 50;
 const ADMIN_CODE = "1234"; // Password Add Employee fi Delete
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const today = () => new Date().toISOString().split('T')[0];

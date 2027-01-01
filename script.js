@@ -1,116 +1,89 @@
 const SUPABASE_URL = 'https://jtisazpylfffvedkpfvx.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_-KipZXHAfEHUE-hOtOOV2A_MUm2mYLL';
+const SUPABASE_ANON_KEY = 'sb_publishable_-KipZXHAFEHUE-hotOOV2A_MUm2mYLL';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-const OFFICE_LAT = 9.3545; // Teessoo iddoo hojii kee (Latitude)
-const OFFICE_LON = 42.7960; // Teessoo iddoo hojii kee (Longitude)
-const MAX_DISTANCE = 50; // Meetira 50
+const OFFICE_LAT = 9.3545, OFFICE_LON = 42.7960, MAX_DIST = 50;
+const ADMIN_CODE = "1234"; // Password Add Employee fi Delete
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+const today = () => new Date().toISOString().split('T')[0];
 
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-const employeeForm = document.getElementById('employeeForm');
-
-function getTodayDate() {
-  return new Date().toISOString().split('T')[0];
+function getDist(lat1, lon1, lat2, lon2) {
+  const R = 6371e3, rad = Math.PI / 180;
+  const dp = (lat2 - lat1) * rad, dl = (lon2 - lon1) * rad;
+  const a = Math.sin(dp / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dl / 2)  ** 2;
+return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function getDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371e3;
-  const p1 = (lat1 * Math.PI) / 180;
-  const p2 = (lat2 * Math.PI) / 180;
-  const dp = ((lat2 - lat1) * Math.PI) / 180;
-  const dl = ((lon2 - lon1) * Math.PI) / 180;
-  const a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * math.sin(dl / 2) * math.sin(dl / 2);
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-async function loadEmployees() {
-  const tableBody = document.getElementById('employeeTableBody') || document.querySelector('tbody');
-  if (!tableBody) return;
-
-  const { data, error } = await supabaseClient
-    .from('employees')
-    .select('*')
-    .order('created_at', { ascending: false });
-
+async function load() {
+  const tbody = document.getElementById('employeeTableBody');
+  const { data, error } = await db.from('employees').select('*').order('created_at', { ascending: false });
   if (error) return console.error(error);
 
-  tableBody.innerHTML = '';
-  data.forEach((emp, index) => {
-  const checkInCell = emp.check_in
-      ? emp.check_in
-      : '<button onclick="checkIn(\'' + emp.id + '\')">Check In</button>';
-    const checkOutCell = emp.check_out
-      ? emp.check_out
-      : '<button onclick="checkOut(\'' + emp.id + '\')">Check Out</button>';
-const row = document.creatElement(`tr`);
-    row.innerHTML =
-      '<td>' + (index + 1) + '</td>' +
-      '<td>' + (emp.name || '') + '</td>' +
-      '<td>' + (emp.email || '') + '</td>' +
-      '<td>' + (emp.department || '') + '</td>' +
-      '<td>' + (emp.position || '') + '</td>' +
-      '<td>' + checkInCell + '</td>' +
-      '<td>' + checkOutCell + '</td>' +
-      '<td><button onclick="deleteEmployee(\'' + emp.id + '\')">Haqi</button></td>';
-    tableBody.appendChild(row);
-  });
+  tbody.innerHTML = data.map((emp, i) => {
+    const att = emp.weekly_attendance || {};
+    const dayCells = DAYS.map(d => {
+      const isPresent = att[d] === true;
+      return `<td><button class="att ${isPresent ? 'on' : ''}" onclick="toggleDay('${emp.id}', '${d}', ${!isPresent})">${isPresent ? '✅' : '—'}</button></td>`;
+    }).join('');
+
+    return `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${emp.name || ''}</td>
+        <td>${emp.department || ''}</td>
+        <td>${emp.check_in || <button onclick="checkIn('${emp.id}')">Check In</button>}</td>
+        <td>${emp.check_out || <button onclick="checkOut('${emp.id}')">Check Out</button>}</td>
+        ${dayCells}
+        <td><button class="del" onclick="delEmp('${emp.id}')">Haqi</button></td>
+      </tr>`;
+  }).join('');
 }
-            function checkIn(id) {
-  if (!navigator.geolocation) return alert("Browser kee GPS hin deeggaru!");
+async function toggleDay(id, day, status) {
+  const { data, error: fetchErr } = await db.from('employees').select('weekly_attendance').eq('id', id).single();
+  if (fetchErr) return alert("Supabase irratti column 'weekly_attendance' (jsonb) uumi!");
+  const updated = { ...(data.weekly_attendance || {}), [day]: status };
+  const { error } = await db.from('employees').update({ weekly_attendance: updated }).eq('id', id);
+  if (error) alert(error.message); else load();
+}
 
+function checkIn(id) {
+  if (!navigator.geolocation) return alert("Browser GPS hin deeggaru!");
   navigator.geolocation.getCurrentPosition(async (pos) => {
-    const dist = Math.round(getDistance(pos.coords.latitude, pos.coords.longitude, OFFICE_LAT, OFFICE_LON));
-    if (dist > MAX_DISTANCE) {
-      return alert("Iddoo hojii hin jirtu! Fageenyi kee: "+ dist +"m (Meetira " + MAX_DISTANCE + " keessa ta'uu qabda).");
-    }
-
-    const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const { error } = await supabaseClient.from('employees').update({ check_in: timeNow }).eq('id', id);
-    if (error) alert('Dogoggora: ' + error.message);
-    else {
-      alert(`Check In milkaa\'eera!(` + dist + `m));
-      loadEmployees();
-    }
-  }, () => alert("GPS (Location) hayyamuu qabda!"));
+    const dist = Math.round(getDist(pos.coords.latitude, pos.coords.longitude, OFFICE_LAT, OFFICE_LON));
+    if (dist > MAX_DIST) return alert(`Iddoo hojii hin jirtu! Fageenyi: ${dist}m (Meetira 50 keessa ta'uu qabda).`);
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const { error } = await db.from('employees').update({ check_in: time }).eq('id', id);
+    if (error) alert(error.message); else { alert(`Check In milkaa'eera! (${dist}m)`); load(); }
+  }, () => alert("GPS (Location) hayyami!"));
 }
 
 async function checkOut(id) {
-  const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const { error } = await supabaseClient.from('employees').update({ check_out: timeNow }).eq('id', id);
-  if (error) alert('Dogoggora: ' + error.message);
-  else loadEmployees();
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const { error } = await db.from('employees').update({ check_out: time }).eq('id', id);
+  if (error) alert(error.message); else load();
 }
 
-async function deleteEmployee(id) {
-  if (prompt("Admin password galchi:") !== "1234") return alert("Password dogoggora!");
+async function delEmp(id) {
+  if (prompt("Admin password galchi:") !== ADMIN_CODE) return alert("Password dogoggora!");
   if (!confirm("Hojjetaa kana haquu barbaaddaa?")) return;
-  const { error } = await supabaseClient.from('employees').delete().eq('id', id);
-  if (error) alert('Dogoggora: ' + error.message);
-  else loadEmployees();
+  const { error } = await db.from('employees').delete().eq('id', id);
+  if (error) alert(error.message); else load();
 }
 
-if (employeeForm) {
-  employeeForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const today = getTodayDate();
-    if (localStorage.getItem('lastRegisteredDate') === today) {
-      return alert("Bilbila kanaan har'a duraan hojjetaan galmaa'eera!");
-    }
+document.getElementById('employeeForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (prompt("Admin password galchi (Add Employee):") !== ADMIN_CODE) return alert("Password dogoggora!");
+  if (localStorage.getItem('regDate') === today()) return alert("Bilbila kanaan har'a duraan hojjetaan galmaa'eera!");
+  const emp = {
+    name: document.getElementById('empName').value.trim(),
+    email: document.getElementById('empEmail').value.trim(),
+    department: document.getElementById('empDept').value,
+    position: document.getElementById('empPosition').value.trim(),
+    weekly_attendance: {}
+  };
+  const { error } = await db.from('employees').insert([emp]);
+  if (error) alert(error.message);
+  else { localStorage.setItem('regDate', today()); alert("Galmaa'eera!"); e.target.reset(); load(); }
+});
 
-    const name = document.getElementById('empName').value.trim();
-    const email = document.getElementById('empEmail').value.trim();
-    const department = document.getElementById('empDept').value;
-    const position = document.getElementById('empPosition').value.trim();
-
-    const { error } = await supabaseClient.from('employees').insert([{ name, email, department, position }]);
-    if (error) alert('Dogoggora: ' + error.message);
-    else {
-      localStorage.setItem('lastRegisteredDate', today);
-      alert("Hojjetaan galmaa'eera!");
-      employeeForm.reset();
-      loadEmployees();
-    }
-  });
-}
-
-document.addEventListener('DOMContentLoaded', loadEmployees);
-}
+document.addEventListener('DOMContentLoaded', load);

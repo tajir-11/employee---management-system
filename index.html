@@ -1,72 +1,60 @@
 <!DOCTYPE html>
 <html lang="om">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Employee Management System</title>
-  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 12px; background: #f4f4f9; }
+    .wrap { max-width: 1100px; margin: auto; overflow-x: auto; }
+    form, table { background: #fff; padding: 12px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); width: 100%; margin: 10px 0; box-sizing: border-box; }
+    input, select, button { padding: 7px; margin: 4px 2px; border-radius: 4px; border: 1px solid #ccc; }
+    button { background: #007bff; color: #fff; border: none; cursor: pointer; font-size: 12px; }
+    button.del { background: #dc3545; }
+    button.att { background: #e9ecef; color: #333; padding: 4px 7px; font-weight: bold; }
+    button.att.on { background: #28a745; color: #fff; }
+    table { border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+    th { background: #007bff; color: #fff; }
+  </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Employee Management System</h1>
+<div class="wrap">
+  <h2 style="text-align:center;">Employee Management System</h2>
 
-    <section class="card">
-      <h2>Add Employee</h2>
-      <form id="employeeForm">
-        <div class="form-group">
-          <label for="empName">Full Name</label>
-          <input type="text" id="empName" placeholder="Maqaa guutuu galchi" required />
-        </div>
+  <form id="employeeForm">
+    <input type="text" id="empName" placeholder="Maqaa (Name)" required>
+    <input type="email" id="empEmail" placeholder="Email" required>
+    <select id="empDept">
+      <option value="IT">IT</option>
+      <option value="HR">HR</option>
+      <option value="Finance">Finance</option>
+    </select>
+    <input type="text" id="empPosition" placeholder="Gahee Hojii (Position)" required>
+    <button type="submit">Add Employee</button>
+  </form>
 
-        <div class="form-group">
-          <label for="empEmail">Email</label>
-          <input type="email" id="empEmail" placeholder="example@gmail.com" required />
-        </div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Name</th>
+        <th>Dept</th>
+        <th>Check In</th>
+        <th>Check Out</th>
+        <th>Wiix (Mon)</th>
+        <th>Kibx (Tue)</th>
+        <th>Roob (Wed)</th>
+        <th>Kami (Thu)</th>
+        <th>Jima (Fri)</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="employeeTableBody"></tbody>
+  </table>
+</div>
 
-        <div class="form-group">
-          <label for="empDept">Department</label>
-          <select id="empDept" required>
-            <option value="">-- Department filadhu --</option>
-            <option value="IT & Software">IT & Software</option>
-            <option value="Human Resources">Human Resources</option>
-            <option value="Marketing">Marketing</option>
-            <option value="Finance">Finance</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="empPosition">Position / Role</label>
-          <input type="text" id="empPosition" placeholder="Fkn: Developer, Manager..." required />
-        </div>
-
-        <button type="submit">Add Employee</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <h2>Employee Directory</h2>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>NAME</th>
-              <th>EMAIL</th>
-              <th>DEPARTMENT</th>
-              <th>POSITION</th>
-              <th>CHECK-IN</th>
-              <th>CHECK-OUT</th>
-              <th>ACTION</th>
-            </tr>
-          </thead>
-          <tbody id="employeeTableBody">
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>

@@ -31,8 +31,8 @@ async function load() {
         <td>${i + 1}</td>
         <td>${emp.name || ''}</td>
         <td>${emp.department || ''}</td>
-        <td>${emp.check_in || <button onclick="checkIn('${emp.id}')">Check In</button>}</td>
-        <td>${emp.check_out || <button onclick="checkOut('${emp.id}')">Check Out</button>}</td>
+        <td>${emp.check_in || `<button onclick="checkIn('${emp.id}')">Check In</button>`}</td>
+        <td>${emp.check_out || `<button onclick="checkOut('${emp.id}')">Check Out</button>`}</td>
         ${dayCells}
         <td><button class="del" onclick="delEmp('${emp.id}')">Haqi</button></td>
       </tr>`;
